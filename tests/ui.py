@@ -44,6 +44,12 @@ with sync_playwright() as p:
         page.locator('#btn-search').click()
         assert page.locator('.room.main').get_attribute('id')=='room-c'
         assert 'ס פאב' in page.locator('#details').inner_text()
+        page.locator('#search').fill('פאב')
+        page.locator('#btn-search').click()
+        assert page.locator('.room.main').get_attribute('id')=='room-c'
+        page.locator('#search').fill('רומ')
+        page.locator('#btn-search').click()
+        assert page.locator('.room.main').get_attribute('id')=='room-c'
         page.locator('#search').fill('ס אבי')
         page.locator('#btn-search').click()
         assert page.locator('.room.main').count()==0
