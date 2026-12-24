@@ -10,6 +10,17 @@ with sync_playwright() as p:
         page.goto('http://127.0.0.1:8765/index.html')
         page.wait_for_selector('.room')
         assert page.locator('.room').count()==6
+        assert page.locator('#room-f img').count()==0
+        assert '<img src=x onerror=alert(1)>' in page.locator('#room-f').inner_text()
+        page.locator('#room-f').click()
+        assert page.locator('#details img').count()==0
+        page.locator('.edit-name-btn').click()
+        assert page.locator('#inline-name-input').input_value()=='<img src=x onerror=alert(1)>'
+        page.locator('#search').fill('<img src=x onerror=alert(1)>')
+        page.locator('#btn-search').click()
+        assert page.locator('#details img').count()==0
+        assert '<img src=x onerror=alert(1)>' in page.locator('#details').inner_text()
+        page.locator('#btn-reset').click()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.locator('#search').fill('515.2')
         page.locator('#btn-search').click()

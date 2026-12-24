@@ -1,6 +1,13 @@
 let locations = [];
 let currentSelectedId = null;
 
+// Values from the shared database must be treated as text, not HTML.
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+}
+
 function render() {
     const list = document.getElementById("list");
     list.innerHTML = "";
@@ -10,7 +17,7 @@ function render() {
         div.id = loc.id;
 
         const sortedItems = sortItems(loc.items);
-        div.innerHTML = `<b>${loc.name}</b><div class="items">${formatItems(sortedItems)}</div>`;
+        div.innerHTML = `<b>${escapeHTML(loc.name)}</b><div class="items">${escapeHTML(formatItems(sortedItems))}</div>`;
 
         div.onclick = () => showDetails(loc.id);
         list.appendChild(div);
@@ -26,10 +33,10 @@ function showDetails(id) {
 
     let html = `
         <div class="room-header">
-            <b id="room-name-display">${loc.name}</b>
+            <b id="room-name-display">${escapeHTML(loc.name)}</b>
             <span class="edit-name-btn" title="Edit Room Name">✎</span>
             <div id="inline-name-edit" class="hidden">
-                <input type="text" id="inline-name-input" value="${loc.name}">
+                <input type="text" id="inline-name-input" value="${escapeHTML(loc.name)}">
                 <button class="confirm-name-btn">✓</button>
             </div>
         </div>
@@ -42,8 +49,8 @@ function showDetails(id) {
         const v2 = i.type === "range" ? i.to : '';
 
         html += `<span class="tag">
-                    ${displayVal} 
-                    <span class="remove-tag" data-type="${i.type}" data-v1="${v1}" data-v2="${v2}">&times;</span>
+                    ${escapeHTML(displayVal)} 
+                    <span class="remove-tag" data-type="${escapeHTML(i.type)}" data-v1="${escapeHTML(v1)}" data-v2="${escapeHTML(v2)}">&times;</span>
                  </span>`;
     });
 
@@ -197,7 +204,7 @@ function runSearch() {
         // Если слова нет в словаре - просто сбрасываем цвета и пишем ошибку
         if (!found) {
             document.querySelectorAll(".room").forEach(r => r.classList.remove("main", "secondary"));
-            document.getElementById("details").innerHTML = `Subject "${rawQ}" not found in dictionary.`;
+            document.getElementById("details").textContent = `Subject "${rawQ}" not found in dictionary.`;
             currentSelectedId = null;
             return;
         }
