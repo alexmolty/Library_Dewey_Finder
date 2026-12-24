@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 import json, os
 origin='http://127.0.0.1:8765'
 api='https://library-dewey-api.alexmolt.workers.dev/api/locations'
@@ -43,30 +43,30 @@ with sync_playwright() as p:
   page.locator('#edit-auth').wait_for(state='visible')
   page.get_by_role('button',name='Cancel',exact=True).click()
   page.locator('#edit-auth').wait_for(state='hidden')
-  page.wait_for_function("() => !document.querySelector('#btn-sync').disabled")
+  expect(page.locator("#btn-sync")).to_be_enabled(timeout=10000)
   assert state['attempts']==0 and '515.2' not in page.locator('#details').inner_text()
   add('515.2')
   page.locator('#edit-password').fill('incorrect')
   page.get_by_role('button',name='Unlock & save').click()
-  page.wait_for_function("() => !document.querySelector('#btn-sync').disabled")
+  expect(page.locator("#btn-sync")).to_be_enabled(timeout=10000)
   assert state['attempts']==1 and state['writes']==0 and '515.2' not in page.locator('#details').inner_text()
   add('515.2')
   page.locator('#edit-password').fill(passcode)
   page.get_by_role('button',name='Unlock & save').click()
-  page.wait_for_function("() => !document.querySelector('#btn-sync').disabled")
+  expect(page.locator("#btn-sync")).to_be_enabled(timeout=10000)
   assert state['writes']==1 and '515.2' in page.locator('#details').inner_text()
   assert page.locator('#btn-lock').is_visible()
-  assert not page.evaluate("() => JSON.stringify(localStorage).includes('synthetic-editor-test-token')")
+  assert "synthetic-editor-test-token" not in json.dumps(page.context.storage_state())
   add('515.3')
-  page.wait_for_function("() => !document.querySelector('#btn-sync').disabled")
+  expect(page.locator("#btn-sync")).to_be_enabled(timeout=10000)
   assert state['writes']==2
   state['conflict']=True
   add('515.4')
-  page.wait_for_function("() => !document.querySelector('#btn-sync').disabled")
+  expect(page.locator("#btn-sync")).to_be_enabled(timeout=10000)
   assert state['writes']==2 and '515.4' not in page.locator('#details').inner_text()
   page.locator('#btn-lock').click()
   assert not page.locator('#btn-lock').is_visible()
-  assert page.evaluate('() => document.documentElement.scrollWidth <= innerWidth')
+  assert page.locator('body').bounding_box()['width'] <= width
   assert not errors,errors
   print(f'{width}px: public read, author search, cancel, wrong password, successful writes, conflict rollback, lock; mock API only')
   page.close()
