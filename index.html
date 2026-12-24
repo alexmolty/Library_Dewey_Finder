@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src https://library-dewey-api.alexmolt.workers.dev; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Library Dewey Finder</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg?v=2">
     <meta name="theme-color" content="#befa23">
-    <link rel="stylesheet" href="css/style.css?v=20261224-4">
+    <link rel="stylesheet" href="css/style.css?v=20261224-6">
 </head>
 <body>
 
@@ -21,15 +22,28 @@
     <button id="btn-reset" class="reset">Reset</button>
     <button id="btn-add-location" class="add-location">+ Add Location</button>
     <button id="btn-sync" title="Sync with cloud">↻ Sync</button>
+    <button id="btn-lock" hidden>Lock editing</button>
 </div>
 
 <div class="section-heading"><h2>Locations</h2><div class="legend" aria-label="Search result legend"><span><i class="legend-dot best"></i>Best match</span><span><i class="legend-dot other"></i>Related match</span></div></div>
 <div id="list" aria-live="polite"></div>
 <div id="details">Click a location to see all books... (Click items to edit)</div>
 </main>
+<dialog id="edit-auth" aria-labelledby="edit-auth-title">
+  <form method="dialog">
+    <h2 id="edit-auth-title">Editor access</h2>
+    <p>Enter the library editor password to save changes.</p>
+    <label for="edit-password">Editor password</label>
+    <input id="edit-password" type="password" autocomplete="off" required>
+    <div class="auth-buttons">
+      <button value="cancel" formnovalidate class="reset">Cancel</button>
+      <button value="unlock" class="unlock">Unlock &amp; save</button>
+    </div>
+  </form>
+</dialog>
 
-<script src="js/data.js"></script>
+<script src="js/data.js?v=20261224-6"></script>
 <script src="js/utils.js?v=20261224-3"></script>
-<script src="js/app.js?v=20261224-5"></script>
+<script src="js/app.js?v=20261224-6"></script>
 </body>
 </html>

@@ -79,3 +79,15 @@ button.add-location { color: #0c5a4b; }
 .room.secondary { background: #fff5d6; border-color: #d7b34a; box-shadow: inset 4px 0 #f4c343; }
 .room.selected { outline-color: #0c5a4b; }
 .tag { background: #f2f8f0; }
+
+#btn-lock { color: #0c5a4b; background: #f0f4f1; border: 1px solid #dbe4df; }
+button[hidden] { display: none !important; }
+button:disabled { opacity: .58; cursor: wait; }
+#edit-auth { border: 1px solid var(--line); border-radius: 16px; color: var(--ink); padding: 22px; max-width: min(420px, calc(100% - 28px)); width: 100%; box-shadow: 0 12px 50px #0004; }
+#edit-auth::backdrop { background: #000a0a66; }
+#edit-auth h2 { margin-bottom: 6px; }
+#edit-auth p { color: var(--muted); font-size: 14px; line-height: 1.5; }
+#edit-password { width: 100%; padding: 12px; border: 1px solid #c7d6ce; border-radius: 8px; font: inherit; margin: 8px 0 16px; }
+.auth-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+#edit-auth .unlock { background: var(--lime); color: var(--ink); }
+.loading-state { grid-column: 1/-1; text-align: center; color: var(--muted); padding: 30px; }

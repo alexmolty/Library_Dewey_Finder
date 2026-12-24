@@ -1,5 +1,7 @@
 let locations = [];
 let currentSelectedId = null;
+let committedLocations = [];
+let saveInFlight = false;
 
 // Values from the shared database must be treated as text, not HTML.
 function escapeHTML(value) {
@@ -70,7 +72,7 @@ function showDetails(id) {
 const detailsPanel = document.getElementById("details");
 
 detailsPanel.addEventListener("click", (e) => {
-    if (!currentSelectedId) return;
+    if (!currentSelectedId || saveInFlight) return;
     const loc = locations.find(l => l.id === currentSelectedId);
 
     // 1. Удаление тега
@@ -116,15 +118,13 @@ detailsPanel.addEventListener("click", (e) => {
         const confirmed = confirm(`Delete "${loc.name}" ?`);
         if (!confirmed) return;
         locations = locations.filter(l => l.id !== loc.id);
-        saveData(locations);
-        render();
-        resetUI();
+        finishEdit(true);
     }
 });
 
 // Слушаем Enter в обоих инпутах
 detailsPanel.addEventListener("keydown", (e) => {
-    if (!currentSelectedId) return;
+    if (!currentSelectedId || saveInFlight) return;
     const loc = locations.find(l => l.id === currentSelectedId);
 
     if (e.key === "Enter") {
@@ -175,10 +175,24 @@ function processInlineAdd(loc) {
     finishEdit();
 }
 
-function finishEdit() {
-    saveData(locations); // Фоновое сохранение в облако
-    render();
-    showDetails(currentSelectedId);
+async function finishEdit(resetOnSuccess = false) {
+    if (saveInFlight) return;
+    saveInFlight = true;
+    const add = document.getElementById("btn-add-location");
+    const sync = document.getElementById("btn-sync");
+    add.disabled = true; sync.disabled = true;
+    try {
+        const proposed = structuredClone(locations);
+        const saved = await saveData(proposed);
+        if (saved) committedLocations = structuredClone(proposed);
+        else locations = structuredClone(committedLocations);
+        render();
+        if (saved && resetOnSuccess) resetUI();
+        else if (currentSelectedId && locations.some(l => l.id === currentSelectedId)) showDetails(currentSelectedId);
+        else resetUI();
+    } finally {
+        saveInFlight = false; add.disabled = false; sync.disabled = false;
+    }
 }
 
 // --- ПОИСК И ОБЩЕЕ УПРАВЛЕНИЕ ---
@@ -244,6 +258,7 @@ function resetUI() {
 }
 
 document.getElementById("btn-add-location").addEventListener("click", () => {
+    if (saveInFlight) return;
     const name = prompt("Location name:");
     if (!name || !name.trim()) return;
 
@@ -254,8 +269,7 @@ document.getElementById("btn-add-location").addEventListener("click", () => {
         items: []
     });
 
-    saveData(locations);
-    render();
+    finishEdit();
 });
 
 // --- EVENT LISTENERS ---
@@ -270,28 +284,12 @@ document.getElementById("btn-sync").addEventListener("click", () => {
 
 // Запуск с настоящим кэшированием (срок годности - 1 час)
 async function initApp(forceRefresh = false) {
+    if (saveInFlight) return;
     const list = document.getElementById("list");
-    list.innerHTML = "<div style='grid-column: 1/-1; text-align: center; color: #666; margin-top: 30px;'>Loading database...</div>";
-    
-    const cachedData = localStorage.getItem("lib_cache");
-    const cacheTime = localStorage.getItem("lib_cache_time");
-    const CACHE_DURATION = 1000 * 60 * 60; // 1 час в миллисекундах
-    const now = Date.now();
-
-    // Если данные есть, они свежие (меньше часа) И мы не нажали кнопку принудительного обновления
-    if (!forceRefresh && cachedData && cacheTime && (now - cacheTime < CACHE_DURATION)) {
-        // БЕРЕМ ИЗ ПАМЯТИ: 0 запросов к JSONBin
-        locations = JSON.parse(cachedData);
-        render();
-    } else {
-        // КАЧАЕМ ИЗ ОБЛАКА: Тратим 1 запрос
-        locations = await loadData();
-        if (locations.length > 0) {
-            localStorage.setItem("lib_cache", JSON.stringify(locations));
-            localStorage.setItem("lib_cache_time", now); // Запоминаем время скачивания
-        }
-        render();
-    }
+    list.innerHTML = "<div class='loading-state'>Loading database...</div>";
+    locations = await loadData(forceRefresh);
+    committedLocations = structuredClone(locations);
+    render();
+    resetUI();
 }
-
 initApp();

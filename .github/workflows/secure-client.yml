@@ -1,0 +1,17 @@
+name: Test secure library client
+on:
+  push:
+    branches: [preview/secure-client]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python -m pip install playwright==1.51.0
+      - name: Test isolated UI against mock API
+        run: |
+          python -m http.server 8765 --bind 127.0.0.1 >/tmp/dewey-http.log 2>&1 &
+          export CHROME_BIN="$(command -v google-chrome)"
+          python tests/secure-client.py
