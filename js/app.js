@@ -189,7 +189,8 @@ function runSearch() {
     let q = rawQ;
 
     // ШАГ 1: ПРОВЕРЯЕМ, ЕСТЬ ЛИ БУКВЫ (Английский или Иврит)
-    const fictionQuery = fictionCode(rawQ, true);
+    const bareAuthor = /^[א-ת]{3}$/.test(rawQ) && !Object.prototype.hasOwnProperty.call(subjectDictionary, rawQ);
+    const fictionQuery = fictionCode(rawQ, true) || (bareAuthor ? fictionCode('ס ' + rawQ, true) : null);
     if (fictionQuery) {
         q = fictionQuery.text;
     } else if (/[a-zA-Zא-ת]/.test(rawQ)) {
