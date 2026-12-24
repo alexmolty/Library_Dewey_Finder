@@ -59,3 +59,23 @@ h2 { font-size: 18px; letter-spacing: -.2px; margin: 0; }
 @media(max-width: 720px) { .workspace { padding: 22px 16px 36px; } .brand-mark { flex-basis: 48px; width: 48px; height: 48px; border-radius: 12px; }.brand-mark svg { width: 33px; height: 33px; } .masthead { gap: 12px; } #controls input { flex: 1 0 100%; } #controls button { flex: 1 1 auto; padding: 11px 12px; } #list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 175px), 1fr)); } .room { min-height: 112px; padding: 12px; } #details { padding: 14px; } }
 @media(max-width: 380px) { .workspace { padding-inline: 12px; } #list { grid-template-columns: 1fr; } .eyebrow { letter-spacing: .9px; } .legend { gap: 8px; } }
 @media(prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } .room:hover { transform: none; } }
+
+/* Afeka-inspired colors from the institution's published website theme.
+   The product retains its own independent library icon and name. */
+:root {
+  --ink: #000a0a; --muted: #57667f; --accent: #14967d; --accent-dark: #0c5a4b;
+  --lime: #befa23; --lime-hover: #a8e51a; --canvas: #f6f8f5; --line: #dce5df;
+}
+.brand-mark { background: var(--lime); color: var(--ink); box-shadow: 0 6px 16px #14967d24; }
+.eyebrow { color: #0c5a4b; }
+#btn-search { color: #000a0a; background: var(--lime); box-shadow: inset 0 0 0 1px #a6d91d; }
+#btn-search:hover { background: var(--lime-hover); }
+button.add-location { color: #0c5a4b; }
+.add-tag-btn, .confirm-add-btn, .confirm-name-btn { background: #0c5a4b; }
+.add-tag-btn:hover, .confirm-add-btn:hover, .confirm-name-btn:hover { background: #084739; }
+.legend-dot.best { background: var(--lime); border: 1px solid #7cab13; }
+.legend-dot.other { background: #f4c343; border: 1px solid #c4971c; }
+.room.main { background: #f2fed3; border-color: #78a61a; box-shadow: inset 4px 0 var(--lime); }
+.room.secondary { background: #fff5d6; border-color: #d7b34a; box-shadow: inset 4px 0 #f4c343; }
+.room.selected { outline-color: #0c5a4b; }
+.tag { background: #f2f8f0; }
