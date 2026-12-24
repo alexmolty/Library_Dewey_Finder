@@ -44,7 +44,7 @@ function showDetails(id) {
 
     const sortedItems = sortItems(loc.items);
     sortedItems.forEach(i => {
-        const displayVal = i.type === "range" ? `${i.from}-${i.to}` : i.value;
+        const displayVal = shelfItemText(i);
         const v1 = i.type === "range" ? i.from : i.value;
         const v2 = i.type === "range" ? i.to : '';
 
@@ -58,7 +58,7 @@ function showDetails(id) {
         <button class="add-tag-btn" title="Add items">+</button>
         <button class="delete-room-btn">Delete Location</button>
         <div id="inline-add-container" class="hidden">
-            <input type="text" id="inline-add-input" placeholder="e.g. 515.2, 600-700">
+            <input type="text" id="inline-add-input" placeholder="515.2, 600-700, ס פאב - ס תיל">
             <button class="confirm-add-btn">✓</button>
         </div>
     </div>`;
@@ -152,14 +152,16 @@ function processNameEdit(loc) {
 // Логика добавления тегов
 function processInlineAdd(loc) {
     const inputEl = document.getElementById("inline-add-input");
-    const inputVal = inputEl.value.replace(/[^\d.\-,\s]/g, '');
+    const inputVal = inputEl.value.trim();
 
     if (!inputVal) {
         showDetails(currentSelectedId);
         return;
     }
 
-    const newItems = parseInput(inputVal);
+    let newItems;
+    try { newItems = parseInput(inputVal); }
+    catch (error) { alert(error.message); return; }
     newItems.forEach(newItem => {
         let exists = false;
         if (newItem.type === "point") {
@@ -187,7 +189,10 @@ function runSearch() {
     let q = rawQ;
 
     // ШАГ 1: ПРОВЕРЯЕМ, ЕСТЬ ЛИ БУКВЫ (Английский или Иврит)
-    if (/[a-zA-Zא-ת]/.test(rawQ)) {
+    const fictionQuery = fictionCode(rawQ, true);
+    if (fictionQuery) {
+        q = fictionQuery.text;
+    } else if (/[a-zA-Zא-ת]/.test(rawQ)) {
         const lowerQ = rawQ.toLowerCase();
         let found = false;
         

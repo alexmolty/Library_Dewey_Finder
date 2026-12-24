@@ -628,6 +628,7 @@ const subjectDictionary = {
     "hebrew lexicon": "443.21",
     "לקסיקון עברי": "443.21",
 
+    "ספרות יפה": "ס",
     "literature": "820",
     "ספרות": "820",
     "english literature": "820",
@@ -654,6 +655,50 @@ const subjectDictionary = {
     "רומנים בספרדית": "863"
 };
 
+// Local fiction shelf marks: ס, or ס + the author's three Hebrew letters.
+const fictionFinals = { "ך": "כ", "ם": "מ", "ן": "נ", "ף": "פ", "ץ": "צ" };
+function fictionCode(value, allowPartial = false) {
+    if (typeof value !== "string") return null;
+    const input = value.normalize("NFC").replace(/[\u0591-\u05bd\u05bf-\u05c7\u200e\u200f]/g, "").trim();
+    if (input === "ס") return { text: "ס", suffix: "" };
+    const match = /^ס\s+([א-ת]{1,3})$/.exec(input);
+    if (!match || (!allowPartial && match[1].length !== 3)) return null;
+    return { text: "ס " + match[1], suffix: [...match[1]].map(c => fictionFinals[c] || c).join("") };
+}
+function compareFiction(a, b) {
+    return a.suffix < b.suffix ? -1 : a.suffix > b.suffix ? 1 : 0;
+}
+function fictionScore(item, query) {
+    if (item.type === "point") {
+        const code = fictionCode(item.value);
+        if (!code) return 0;
+        if (code.suffix === query.suffix) return 100;
+        if (code.suffix.startsWith(query.suffix)) return 50;
+        if (query.suffix.startsWith(code.suffix)) return 30;
+        return 0;
+    }
+    if (item.type !== "range") return 0;
+    const from = fictionCode(item.from), to = fictionCode(item.to);
+    if (!from || !to || !from.suffix || !to.suffix) return 0;
+    if (!query.suffix) return 50;
+    const low = query.suffix.padEnd(3, "א");
+    const high = query.suffix.padEnd(3, "ת");
+    if (high < from.suffix || low > to.suffix) return 0;
+    let common = 0;
+    while (common < query.suffix.length && query.suffix[common] === from.suffix[common]) common++;
+    return 70 + common;
+}
+function shelfItemText(item) {
+    if (item.type !== "range") return item.value;
+    return fictionCode(item.from) ? item.from + " – " + item.to : item.from + "-" + item.to;
+}
+function validateShelfPoint(value) {
+    const fictional = fictionCode(value);
+    if (fictional) return fictional.text;
+    if (/^\d+(?:\.\d+)*$/.test(value)) return value;
+    throw new Error("Invalid shelf code: " + value + ". Use numbers, ס, or ס plus three Hebrew letters.");
+}
+
 function normalizeDewey(str) {
 
     const parts = str.split(".");
@@ -669,6 +714,10 @@ function normalizeDewey(str) {
 }
 
 function compareDewey(a, b) {
+    const fictionA = fictionCode(a), fictionB = fictionCode(b);
+    if (fictionA && fictionB) return compareFiction(fictionA, fictionB);
+    if (fictionA) return 1;
+    if (fictionB) return -1;
 
     const normA = normalizeDewey(a);
     const normB = normalizeDewey(b);
@@ -698,46 +747,32 @@ function sortItems(items) {
 }
 
 function formatItems(items) {
-
-    return items
-        .map(i =>
-            i.type === "range"
-                ? `${i.from}-${i.to}`
-                : i.value
-        )
-        .join(", ");
+    return items.map(shelfItemText).join(", ");
 }
 
 function parseInput(input) {
-
-    return input
-        .split(",")
-        .map(s => s.trim())
-        .filter(s => s !== "")
-        .map(val => {
-
-            if (val.includes("-")) {
-
-                const [from, to] =
-                    val.split("-").map(v => v.trim());
-
-                return {
-                    type: "range",
-                    from,
-                    to
-                };
-
-            } else {
-
-                return {
-                    type: "point",
-                    value: val
-                };
-            }
-        });
+    return input.split(",").map(s => s.trim()).filter(Boolean).map(value => {
+        const pieces = value.split(/[-–—]/).map(s => s.trim());
+        if (pieces.length === 1) return { type: "point", value: validateShelfPoint(pieces[0]) };
+        if (pieces.length !== 2 || !pieces[0] || !pieces[1]) throw new Error("Invalid shelf range: " + value);
+        const from = validateShelfPoint(pieces[0]);
+        // Optional shorthand: ס פאב - תיל.
+        const firstFiction = fictionCode(from);
+        const shorthand = firstFiction && /^[א-ת]{3}$/.test(pieces[1]) ? "ס " + pieces[1] : pieces[1];
+        const to = validateShelfPoint(shorthand);
+        const secondFiction = fictionCode(to);
+        if (!!firstFiction !== !!secondFiction) throw new Error("A range cannot mix Dewey and fiction codes.");
+        if (firstFiction && (!firstFiction.suffix || !secondFiction.suffix || compareFiction(firstFiction, secondFiction) > 0)) {
+            throw new Error("Fiction ranges need three Hebrew letters at both ends, in alphabetic order.");
+        }
+        if (!firstFiction && compareDewey(from, to) > 0) throw new Error("Range start must precede its end.");
+        return { type: "range", from, to };
+    });
 }
 
 function matchDewey(loc, q) {
+    const fictionQuery = fictionCode(q, true);
+    if (fictionQuery) return Math.max(0, ...loc.items.map(item => fictionScore(item, fictionQuery)));
     let maxScore = 0;
     const normQ = normalizeDewey(q); // Нормализуем запрос один раз для ranges
 

@@ -39,6 +39,30 @@ with sync_playwright() as p:
         assert 'Test renamed location' in page.locator('#details').inner_text()
         page.locator('#btn-reset').click()
         assert page.locator('.room.main').count()==0
+        # Fiction and numeric records use the same UI but separate matching systems.
+        page.locator('#search').fill('ס רומ')
+        page.locator('#btn-search').click()
+        assert page.locator('.room.main').get_attribute('id')=='room-c'
+        assert 'ס פאב' in page.locator('#details').inner_text()
+        page.locator('#search').fill('ס אבי')
+        page.locator('#btn-search').click()
+        assert page.locator('.room.main').count()==0
+        page.locator('#search').fill('ס')
+        page.locator('#btn-search').click()
+        assert page.locator('.room.main').get_attribute('id')=='room-c'
+        page.locator('.add-tag-btn').click()
+        page.locator('#inline-add-input').fill('ס אבי - ס דני')
+        page.locator('.confirm-add-btn').click()
+        assert 'ס אבי' in page.locator('#details').inner_text()
+        page.locator('#search').fill('ס ברא')
+        page.locator('#btn-search').click()
+        assert page.locator('.room.main').get_attribute('id')=='room-c'
+        assert page.evaluate('compareDewey("ס כץ","ס כת") < 0')
+        assert page.evaluate('compareDewey("515.2","ס פאב") < 0')
+        assert page.evaluate('parseInput("ס פאב - תיל")[0].to === "ס תיל"')
+        assert page.evaluate('(()=>{try{parseInput("ס פאב - 600"); return false;}catch{return true;}})()')
+        assert page.evaluate('(()=>{try{parseInput("ס תיל - ס פאב"); return false;}catch{return true;}})()')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert not errors, errors
         print(f'{width}px: search, editing, reset, no horizontal overflow, no JS errors')
         page.close()
